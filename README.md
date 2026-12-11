@@ -19,11 +19,37 @@ Self-hosted GitLab links are not accepted; pipe a local `git diff` instead.
 
 Test files are only checked for secrets, empty catch blocks and formatting.
 
-## Optional AI review
-    export LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=<model name>
+## Review with an AI model (optional)
+`--ai` adds a model-based SOLID design review to the rule checks. Any OpenAI-compatible API works.
+
+### Local model with Ollama (macOS, code stays on your machine)
+    brew install ollama
+    brew services start ollama
+    ollama pull qwen2.5-coder:7b      # several GB download
+
+    export LLM_BASE_URL=http://localhost:11434/v1
+    export LLM_MODEL=qwen2.5-coder:7b
+    python3 reviewer.py https://github.com/OWNER/REPO/pull/NUMBER --ai
+
+### Hosted model
+    export LLM_BASE_URL=<provider API base URL>
+    export LLM_MODEL=<model name>
+    export LLM_API_KEY=<your key>
     python3 reviewer.py <link> --ai
 
-Sends added Swift lines (first 12,000 characters) to that model. Not yet tested with a real model.
+Never commit your key. A hosted model receives the added Swift lines, so get approval before using it on private code.
+
+### Reading the output
+- Findings from the model are labelled `ai-SRP`, `ai-OCP`, `ai-LSP`, `ai-ISP` or `ai-DIP`.
+- `AI review skipped` means the model could not be reached or returned an unusable reply. Rule findings still print.
+- Check AI findings yourself; they can be wrong.
+- Only the first 12,000 characters of added code are reviewed, and test files are excluded.
+- The AI step has not yet been tested with a real model.
+
+### Remove the local model
+    ollama rm qwen2.5-coder:7b
+    brew services stop ollama
+    brew uninstall ollama
 
 ## GitHub Actions
 Pull requests to this repository get warnings as annotations. See `.github/workflows/ci.yml`.
